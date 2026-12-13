@@ -1,5 +1,5 @@
 import { Action, ActionPanel, Color, Icon, List } from "@raycast/api";
-import { errorMessage, OpenArError } from "../lib/errors";
+import { OpenArError, unreachableHint } from "../lib/errors";
 
 /**
  * The empty state for a list backed by an openAR request.
@@ -61,7 +61,7 @@ export function RequestEmptyView({
       <List.EmptyView
         icon={{ source: Icon.Warning, tintColor: Color.Red }}
         title="Could not reach openAR"
-        description={errorMessage(error)}
+        description={unreachableHint(error)}
         actions={retry}
       />
     );

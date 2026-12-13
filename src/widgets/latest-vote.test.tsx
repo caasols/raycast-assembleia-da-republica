@@ -2,13 +2,14 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { launchCommand, LaunchType, showToast, Toast } from "@raycast/api";
 
 const mocks = vi.hoisted(() => ({ loadLatestVote: vi.fn() }));
 vi.mock("../lib/latest-vote", () => ({ loadLatestVote: mocks.loadLatestVote }));
 
 import LatestVote from "./latest-vote";
+import { UnreachableError } from "../lib/errors";
 import { vote } from "../../test/fixtures";
 
 afterEach(cleanup);
@@ -43,6 +44,14 @@ describe("Latest Vote widget", () => {
     expect(screen.getByTestId("widget-empty")).toHaveAttribute("data-subtitle", "boom");
   });
 
+  it("does not say twice that openAR could not be reached", async () => {
+    mocks.loadLatestVote.mockRejectedValue(new UnreachableError(new TypeError("fetch failed")));
+    render(<LatestVote />);
+    await waitFor(() =>
+      expect(screen.getByTestId("widget-empty")).toHaveAttribute("data-subtitle", "Check your internet connection."),
+    );
+  });
+
   it("says there are no votes when openAR has none", async () => {
     mocks.loadLatestVote.mockResolvedValue(undefined);
     render(<LatestVote />);
@@ -66,10 +75,34 @@ describe("Latest Vote widget", () => {
   it("fetches straight away on Refresh and shows what came back", async () => {
     render(<LatestVote />);
     await waitFor(() => expect(firstRow()).toBeInTheDocument());
-    mocks.loadLatestVote.mockResolvedValue(vote({ iniciativaTitulo: "A newer vote" }));
+    mocks.loadLatestVote.mockResolvedValue(vote({ iniciativaId: 99999, iniciativaTitulo: "A newer vote" }));
     fireEvent.click(cardAction("Refresh"));
     await waitFor(() => expect(firstRow()).toHaveAttribute("data-title", "A newer vote"));
     expect(mocks.loadLatestVote).toHaveBeenCalledWith({ force: true });
+    // Let the action finish: the toast would come after the card changes.
+    await act(async () => {});
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it("says the card is up to date when Refresh finds nothing new", async () => {
+    render(<LatestVote />);
+    await waitFor(() => expect(firstRow()).toBeInTheDocument());
+    // A separate object, as a real fetch returns: same vote, not same reference.
+    mocks.loadLatestVote.mockResolvedValue(vote());
+    fireEvent.click(cardAction("Refresh"));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith({ style: Toast.Style.Success, title: "Up to date" }));
+  });
+
+  it("counts another vote on the same initiative as new", async () => {
+    // Vote ids repeat across initiatives and initiatives have several votes, so
+    // only the pair identifies one.
+    render(<LatestVote />);
+    await waitFor(() => expect(firstRow()).toBeInTheDocument());
+    mocks.loadLatestVote.mockResolvedValue(vote({ id: "another", iniciativaTitulo: "Its final vote" }));
+    fireEvent.click(cardAction("Refresh"));
+    await waitFor(() => expect(firstRow()).toHaveAttribute("data-title", "Its final vote"));
+    // Let the action finish: the toast would come after the card changes.
+    await act(async () => {});
     expect(showToast).not.toHaveBeenCalled();
   });
 
