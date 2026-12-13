@@ -29,8 +29,8 @@ import type { QueryValue } from "./query";
 
 /**
  * The `/v1` is load-bearing. It lives in the spec's `servers[0].url`, not in
- * the documented paths, so requests against the bare host 404 — a mistake this
- * project's own notes made once already (context.md D19).
+ * the documented paths, so requests against the bare host 404. An early
+ * transcription of the API reference got this wrong, so it is easy to miss.
  */
 export const BASE_URL = "https://api.openar.pt/v1";
 
@@ -109,8 +109,8 @@ export async function request(
 }
 
 /**
- * The error every malformed-payload check raises — one message, one place,
- * after the audit found the literal pasted nine times (context.md §6.4).
+ * The error every malformed-payload check raises: one message in one place,
+ * since an audit found the same literal pasted nine times.
  */
 function unexpectedShape(): OpenArError {
   return new OpenArError("openAR returned an unexpected response shape", 500);
@@ -313,7 +313,11 @@ export interface ListDeputadosParams {
   /** A party sigla only — the institutional authors are rejected here. */
   grupo?: string;
   q?: string;
-  /** `ativo` means the sitting seats only alongside `legislatura` — use `listSittingDeputies`. */
+  /**
+   * `ativo` selects the 230 sitting seats only together with the current
+   * `legislatura`. On its own it matches every seat ever held (2,306 rows), so
+   * go through `listSittingDeputies`.
+   */
   situacao?: string;
   sort?: "asc" | "desc";
   page?: number;
@@ -422,10 +426,14 @@ export async function getIniciativa(
 
 /**
  * One deputy, with mandates, biography, authorship stats and their 20 most
- * recent initiatives. No `include` parameter — this endpoint returns the lot.
+ * recent initiatives. `include` is required in practice: openAR added it to
+ * this endpoint after the client was written, and omitting it now returns only
+ * the scalar fields, so every deputy rendered with zero mandates and no error.
+ * `cargos` and `situacoes` are left out because nothing renders them.
  */
 export async function getDeputado(id: number, signal?: AbortSignal): Promise<DeputadoDetail> {
-  const payload = (await request(`/deputados/${id}`, {}, signal)) as DeputadoDetail | null;
+  const include = "mandatos,bio,stats,iniciativas";
+  const payload = (await request(`/deputados/${id}`, { include }, signal)) as DeputadoDetail | null;
   if (!payload || typeof payload.id !== "number") {
     throw unexpectedShape();
   }
