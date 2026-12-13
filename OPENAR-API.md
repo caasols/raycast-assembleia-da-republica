@@ -227,7 +227,9 @@ Bare array, oldest → newest. Fields: `id` (`Constituinte` or `I`–`XVII`),
 `updated_since`, `sort` (default `asc`), `page`, `limit`.
 
 `situacao=ativo` is a shortcut for *Efetivo + Efetivo Temporário + Efetivo
-Definitivo* — **the 230 sitting seats**.
+Definitivo*. The spec calls it "os 230 lugares", but **it only means the 230
+sitting seats together with `legislatura`**: alone it returns everyone who ever
+held a seat (2,306, measured 2026-12-13; with `legislatura=XVII`, 230).
 
 **Deduplication:** *"Um deputado aparece uma só vez, com os dados do mandato
 mais recente que corresponde aos filtros."* One row per person, not per mandate.

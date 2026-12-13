@@ -67,13 +67,13 @@ describe("Longest-Serving Deputies", () => {
     render(<Command />);
     await waitFor(() => expect(screen.getByTestId("search-bar")).toHaveAttribute("placeholder", "Filter by name"));
   });
-  it("offers every row a way out to the command that can search all 2,586", async () => {
+  it("offers every row a way out to the command that searches server-side", async () => {
     // Not on an empty state: RequestEmptyView is a wrapper, and whether Raycast
     // shows a wrapper EmptyView once items exist is unverified here. On a row it
     // is reachable however the user got stuck.
     mocks.listCarreiras.mockResolvedValue({ data: [career()], stats: null });
     render(<Command />);
-    const action = await waitFor(() => screen.getByText("Search All Deputies"));
+    const action = await waitFor(() => screen.getByText("Search Sitting Deputies"));
     fireEvent.click(action);
     expect(launchCommand).toHaveBeenCalledWith({ name: "browse-deputies", type: "userInitiated" });
   });

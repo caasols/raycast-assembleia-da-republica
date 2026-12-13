@@ -79,7 +79,7 @@ disagree about what a vote means.
 
 | Preference            | Default | What it does                                                                                                                                                                                            |
 | --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Default Legislature` | Current | Which legislature lists start on. "Current" follows the sitting legislature automatically, so it stays right after an election. Search Initiatives, Search Petitions and Browse Committees let you change it per search. |
+| `Default Legislature` | Current | Which legislature lists start on. "Current" follows the sitting legislature automatically, so it stays right after an election. Search Initiatives, Search Petitions and Browse Committees let you change it per search. Browse Deputies always shows the sitting members. |
 | `Results per Page`    | 50      | How many results each request fetches — 25, 50, 100 or 200. Lists load more as you scroll, so a smaller page shows the first results sooner and a larger one scrolls further before fetching again.        |
 
 ## Notes on the data

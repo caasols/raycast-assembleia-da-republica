@@ -313,7 +313,7 @@ export interface ListDeputadosParams {
   /** A party sigla only — the institutional authors are rejected here. */
   grupo?: string;
   q?: string;
-  /** `ativo` is a shortcut for the 230 sitting seats. */
+  /** `ativo` means the sitting seats only alongside `legislatura` — use `listSittingDeputies`. */
   situacao?: string;
   sort?: "asc" | "desc";
   page?: number;

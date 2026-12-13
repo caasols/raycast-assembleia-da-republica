@@ -27,13 +27,13 @@ import {
   getPeticao,
   listCarreiras,
   listComissoes,
-  listDeputados,
   listIniciativas,
   listLegislaturas,
   listPeticoes,
   listVotacoes,
 } from "../src/lib/openar-client";
 import { activityCounts } from "../src/lib/activity";
+import { listSittingDeputies } from "../src/lib/sitting-deputies";
 import { errorMessage, OpenArError } from "../src/lib/errors";
 
 // Every request's status is logged by wrapping fetch, because the one thing
@@ -141,8 +141,10 @@ async function main() {
   }
 
   const deputados = await step("/deputados — the sitting members", async () => {
-    const result = await listDeputados({ situacao: "ativo", limit: 3 });
+    const result = await listSittingDeputies({ limit: 3 });
     console.log(`  ${result.total} ativos (expect 230), showing ${result.data.length}`);
+    // Printing "expect 230" beside 2,306 once passed as OK, so now it fails.
+    if (result.total > 230) throw new Error(`${result.total} sitting deputies, but parliament has 230 seats`);
     return result;
   });
 
