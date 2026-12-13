@@ -114,6 +114,15 @@ describe("deputyFullMarkdown", () => {
     expect(md).toContain("### Published works");
   });
 
+  it("gives each line of a biography entry its own bullet", () => {
+    // openAR sends a whole career as one entry with line breaks in it, which
+    // markdown joins into a single paragraph.
+    const md = deputyFullMarkdown(
+      deputy({ bio: { cargosFuncoes: [{ id: 1, descricao: "Vereadora\r\n\n Diretora \nTécnica", ordem: 1 }] } }),
+    );
+    expect(md).toContain("### Roles held\n- Vereadora\n- Diretora\n- Técnica");
+  });
+
   it("skips biography sections that are empty or absent", () => {
     const md = deputyFullMarkdown(deputy({ bio: { habilitacoes: [], titulos: undefined } }));
     expect(md).not.toContain("### Education");

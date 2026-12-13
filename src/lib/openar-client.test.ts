@@ -612,6 +612,48 @@ describe("getDeputado", () => {
     expect(deputy.stats?.total).toBe(3);
   });
 
+  it("takes party, constituency, legislature and status from the latest mandate", async () => {
+    // The detail endpoint has none of the four at the top level, unlike the
+    // list, so the page and the AI tool showed no party at all. Mandates are
+    // not always sent in date order: live, deputy 77's fifth precedes the third.
+    const mandate = (legislaturaId: string, dataInicio: string | null, circuloEleitoral: string) => ({
+      legislaturaId,
+      dataInicio,
+      circuloEleitoral,
+      grupoParlamentar: "PSD",
+      situacao: "Efetivo",
+    });
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        id: 77,
+        mandatos: [
+          mandate("XVII", "2025-06-03", "Fora da Europa"),
+          mandate("V", "1987-08-13", "Viseu"),
+          mandate("IV", null, "Viseu"),
+          mandate("III", "1983-05-31", "Viseu"),
+        ],
+      }),
+    );
+    const deputy = await getDeputado(77);
+    expect(deputy).toMatchObject({
+      grupoParlamentar: "PSD",
+      circuloEleitoral: "Fora da Europa",
+      legislaturaId: "XVII",
+      situacao: "Efetivo",
+    });
+    expect(deputy.mandatos.map((m) => m.legislaturaId)).toEqual(["IV", "III", "V", "XVII"]);
+  });
+
+  it("leaves the four empty for a deputy with no mandates", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ id: 7 }));
+    expect(await getDeputado(7)).toMatchObject({
+      grupoParlamentar: null,
+      circuloEleitoral: null,
+      legislaturaId: null,
+      situacao: null,
+    });
+  });
+
   it("throws when the payload is not a deputy", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ nome: "no id" }));
     await expect(getDeputado(7)).rejects.toThrow(OpenArError);

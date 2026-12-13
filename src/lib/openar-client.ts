@@ -407,11 +407,9 @@ export async function listComissoes(
 /**
  * The relations this extension needs from an initiative.
  *
- * Sent explicitly, always. Omitting `include` makes openAR return *everything*
- * — authors, every event, every sub-relation including the debate transcripts —
- * which the spec warns reaches hundreds of KB for an old, heavily-debated
- * initiative. In a launcher that is a visible stall, so the cost is opted into
- * rather than inherited.
+ * Without `include` openAR returns none of them. `*` returns everything, debate
+ * transcripts included, which the spec warns reaches hundreds of KB for an old,
+ * heavily-debated initiative: a visible stall in a launcher.
  */
 export const INICIATIVA_INCLUDE = "autores,eventos.votacoes,eventos.publicacoes";
 
@@ -434,6 +432,11 @@ export async function getIniciativa(
  * this endpoint after the client was written, and omitting it now returns only
  * the scalar fields, so every deputy rendered with zero mandates and no error.
  * `cargos` and `situacoes` are left out because nothing renders them.
+ *
+ * Party, constituency, legislature and status are not in this response, unlike
+ * the list's. They come from the latest mandate, which is where the list takes
+ * them from too. Mandates are put in date order first, since openAR's order is
+ * not reliable.
  */
 export async function getDeputado(id: number, signal?: AbortSignal): Promise<DeputadoDetail> {
   const include = "mandatos,bio,stats,iniciativas";
@@ -441,9 +444,15 @@ export async function getDeputado(id: number, signal?: AbortSignal): Promise<Dep
   if (!payload || typeof payload.id !== "number") {
     throw unexpectedShape();
   }
+  const mandatos = (payload.mandatos ?? []).toSorted((a, b) => (a.dataInicio ?? "").localeCompare(b.dataInicio ?? ""));
+  const latest = mandatos.at(-1);
   return {
     ...payload,
-    mandatos: payload.mandatos ?? [],
+    grupoParlamentar: latest?.grupoParlamentar ?? null,
+    circuloEleitoral: latest?.circuloEleitoral ?? null,
+    legislaturaId: latest?.legislaturaId ?? null,
+    situacao: latest?.situacao ?? null,
+    mandatos,
     bio: payload.bio ?? null,
     stats: payload.stats ?? null,
     iniciativas: payload.iniciativas ?? [],
