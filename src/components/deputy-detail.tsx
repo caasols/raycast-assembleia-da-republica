@@ -23,7 +23,7 @@ export function DeputyDetail({ id, name }: { id: number; name: string }) {
           <Action.Push
             title="Show Parliamentary Activity"
             icon={Icon.BulletPoints}
-            target={<DeputyActivity id={id} name={name} legislature={data?.legislaturaId} />}
+            target={<DeputyActivity id={id} name={name} legislature={data?.legislaturaId ?? undefined} />}
           />
           <Action.CopyToClipboard title="Copy Name" content={name} />
         </ActionPanel>

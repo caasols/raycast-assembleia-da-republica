@@ -105,7 +105,7 @@ silently returns edge data rather than erroring.
 | `GET` | `/deputados/{id}` | Deputy detail (supports `include`, **required**: see §9) |
 | `GET` | `/deputados/{id}/foto` | 302 → CDN photo |
 | `GET` | `/deputados/{id}/atividade` | Full parliamentary activity (supports `include`; omitting it returns every section) |
-| `GET` | `/deputados/{id}/intervencoes` | A deputy's plenary interventions, paginated. Added after the client was written; unused |
+| `GET` | `/deputados/{id}/intervencoes` | A deputy's speeches in debates on initiatives, paginated, some with `linkVideos`. Params: `legislatura`, `sort`, `page`, `limit`. Not a superset of `atividade`'s `intervencoes`, nor the reverse. Unused |
 | `GET` | `/iniciativas` | List initiatives |
 | `GET` | `/iniciativas/{id}` | Initiative detail (supports `include`) |
 | `GET` | `/votacoes` | **List plenary votes** |
@@ -173,9 +173,10 @@ second call. That is what makes the day's-votes command a single request.
 
 `/iniciativas/{id}` and `/peticoes/{id}` accept a comma-separated `include`.
 
-**Omitting `include` returns everything.** The spec warns that for old,
-heavily-debated initiatives this reaches **hundreds of KB**. In a launcher
-extension that is a real latency cost — always pass `include` explicitly.
+**Omitting `include` returns only the scalar fields**, and `include=*` returns
+everything. This changed between August and December 2026: omitting it used to
+return everything. The spec warns that `*` reaches **hundreds of KB** for old,
+heavily-debated initiatives, so name the relations you need.
 
 **`/iniciativas/{id}` top-level relations:** `autores`, `eventos`,
 `relacionadas`, `anexos`, `conjuntas`, `peticoes`, `propostasAlteracao`.
@@ -193,20 +194,16 @@ Rules worth knowing:
 - An unknown key returns **400 with the list of valid keys**.
 - `intervencoesdebates` is flagged as the heaviest relation — opt in deliberately.
 
-### `/deputados/{id}` works the other way round
+### `/deputados/{id}`
 
 Found on 2026-11-02, the first time the client ran against the live API.
 `/deputados/{id}` gained an `include` parameter after the client was written,
-and **omitting it returns only the scalar fields**: no `mandatos`, `bio`,
-`stats` or `iniciativas`. The spec's own wording: *"Omitir devolve só os campos
-escalares."* The keys are `mandatos`, `cargos`, `situacoes`, `bio`, `stats`,
-`iniciativas`, and `*` for all of them.
+so the mandates the client expected were gone. The keys are `mandatos`,
+`cargos`, `situacoes`, `bio`, `stats`, `iniciativas`, and `*` for all of them.
+The other detail endpoints have since moved to the same rule.
 
-This is the opposite of `/iniciativas/{id}`, where omitting `include` returns
-everything. The rule that holds for both is the one in §16: **always send
-`include`**. Here it is needed to get the data at all, not just to keep the
-payload small. The spec's `info.version` stayed at `0.1.0` through the change,
-so the version number does not reveal it.
+The spec's `info.version` stayed at `0.1.0` through all of these changes, so
+the version number does not reveal them. Compare the spec itself.
 
 `/peticoes/{id}` works identically: top-level `comissoes`, `documentos`,
 `publicacoes`, `relacionadas`; `comissoes.*` sub-relations with the same
@@ -256,6 +253,11 @@ mais recente que corresponde aos filtros."* One row per person, not per mandate.
 **`Deputado`:** `id`, `nomeParlamentar`, `nomeCompleto`, `grupoParlamentar`,
 `circuloEleitoral`, `legislaturaId`, `situacao`, `updatedAt`.
 
+**`fields`** (also on `/iniciativas`, `/peticoes` and `/votacoes`) picks the
+columns of a list. Omitted, it returns the summary above; `*` returns every
+column, which here adds `depId`, `dataNascimento`, `sexo`, `profissao` and
+`videos`. An unknown name returns 400 with the valid ones.
+
 ### `/deputados/{id}`
 
 > **Two deputy identifiers.** The path `id` is `DepCadId`; the response also
@@ -265,6 +267,11 @@ mais recente que corresponde aos filtros."* One row per person, not per mandate.
 Returns `mandatos`, `cargos`, `situacoes`, `bio`, `stats`, and the 20 most
 recent authored `iniciativas`, **but only the ones named in `include`**.
 Without it the response has the scalar fields alone (§9).
+
+**Party, constituency, legislature and status are not in this response**, unlike
+a `/deputados` row. Take them from the mandate with the latest `dataInicio`: on
+2026-12-13 that matched the list for all 58 sitting deputies compared. `mandatos`
+is not always in date order.
 
 `bio.legislaturas[].partidoSigla` is the **electoral party or coalition**
 (e.g. `PPD/PSD.CDS-PP`) and is **distinct from the parliamentary group** in
@@ -315,9 +322,9 @@ votes recorded).
 
 `/comissoes` returns the canonical committee table with a **stable numeric
 `id`** — resolve a name to an id here first. `/comissoes/{id}` then returns the
-committee plus a paginated list of initiatives that passed through it, each with
-its `comissoesFases` (relatores, votações, documentos, audições, remessas,
-publicações).
+committee plus a paginated list of initiatives that passed through it. Their
+`comissoesFases` (relatores, votações, documentos, audições, remessas,
+publicações) come only with `include=comissoesFases`.
 
 > **Schema migration, dated.** `PeticaoComissao.comissaoId` is now an FK into
 > `/comissoes`; *before 2026-07* that field held the source code, which is now
@@ -345,8 +352,8 @@ Feed these into P2 (client design):
 3. **Per-endpoint group lists** (§10) — no single shared group filter.
 4. **Compound key for votes** — `(id, iniciativaId)`, always.
 5. **Typed constants for `resultado`** — the casing differs per endpoint (§8).
-6. **Always send `include`** on detail calls, or pay hundreds of KB, or, on
-   `/deputados/{id}`, get no relations at all (§9).
+6. **Always send `include`** on detail calls. Without it the relations are
+   missing, with no error (§9).
 7. **Debounce search; honour `Retry-After`.** 100/min dies under type-ahead.
 8. **Wire ETags early** on the two detail endpoints — cheap 304s.
 9. **Two deputy ids**, and party ≠ parliamentary group (§12).

@@ -185,9 +185,8 @@ export interface Evento {
 /**
  * An initiative with the relations that were asked for.
  *
- * Every relation is optional because presence depends on `?include=`. Omitting
- * `include` returns them all — and for an old, heavily-debated initiative that
- * runs to hundreds of KB, so callers always ask explicitly.
+ * Every relation is optional because presence depends on `?include=`: only the
+ * ones it names are returned.
  */
 export interface IniciativaDetail extends Iniciativa {
   autores?: Autor[];
@@ -227,7 +226,9 @@ export interface DeputadoBio {
   obrasPublicadas?: BioEntrada[];
 }
 
-export interface DeputadoDetail extends Deputado {
+export interface DeputadoDetail extends Omit<Deputado, "legislaturaId"> {
+  /** The latest mandate's legislature, or null for a deputy with none. */
+  legislaturaId: string | null;
   /**
    * `DepId` — an internal identifier **distinct from** the `DepCadId` in `id`.
    * Modelled separately so the two cannot be swapped by accident.

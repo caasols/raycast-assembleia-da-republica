@@ -11,7 +11,11 @@ export function mandateLine(mandate: Mandato): string {
 }
 
 function bioSection(title: string, entries: BioEntrada[] | undefined): string[] {
-  const described = (entries ?? []).map((entry) => entry.descricao).filter((d): d is string => Boolean(d));
+  // One entry can hold several lines, such as every job someone has had.
+  const described = (entries ?? [])
+    .flatMap((entry) => (entry.descricao ?? "").split("\n"))
+    .map((line) => line.trim())
+    .filter(Boolean);
   if (described.length === 0) {
     return [];
   }
