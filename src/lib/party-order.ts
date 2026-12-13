@@ -60,6 +60,23 @@ export const PARTY_ORDER: readonly string[] = [
 
 const RANK = new Map(PARTY_ORDER.map((sigla, index) => [sigla, index]));
 
+function compareParties(a: string, b: string): number {
+  const rankA = RANK.get(a);
+  const rankB = RANK.get(b);
+  // Unplaced groups keep a stable, explainable order of their own rather than
+  // whatever order the API happened to return them in.
+  if (rankA === undefined && rankB === undefined) {
+    return a.localeCompare(b);
+  }
+  if (rankA === undefined) {
+    return 1;
+  }
+  if (rankB === undefined) {
+    return -1;
+  }
+  return rankA - rankB;
+}
+
 /**
  * Every party that took a position on this vote, ordered by `PARTY_ORDER`.
  *
@@ -81,20 +98,37 @@ export function partyVotes(vote: Votacao): PartyVote[] {
     }
   }
 
-  return votes.sort((a, b) => {
-    const rankA = RANK.get(a.sigla);
-    const rankB = RANK.get(b.sigla);
-    // Unplaced groups keep a stable, explainable order of their own rather than
-    // whatever order the API happened to return them in.
-    if (rankA === undefined && rankB === undefined) {
-      return a.sigla.localeCompare(b.sigla);
+  return votes.sort((a, b) => compareParties(a.sigla, b.sigla));
+}
+
+/**
+ * One side of a vote as a short label, such as `BE L 3 PS`.
+ *
+ * Most entries are a party. When deputies break from theirs, openAR lists them
+ * either as a count (`3-PS`) or by name (`Pedro Vaz (PS)`), and both read here
+ * as a number of deputies. `CDS-PP` is why only a leading number is a count.
+ */
+export function sideLabel(entries: string[]): string {
+  const groups: { sigla: string; text: string }[] = [];
+  const named = new Map<string, number>();
+
+  for (const entry of entries) {
+    const counted = /^(\d+)-(.+)$/.exec(entry);
+    const person = /\(([^)]+)\)$/.exec(entry);
+    if (counted) {
+      groups.push({ sigla: counted[2], text: `${counted[1]} ${counted[2]}` });
+    } else if (person) {
+      named.set(person[1], (named.get(person[1]) ?? 0) + 1);
+    } else {
+      groups.push({ sigla: entry, text: entry });
     }
-    if (rankA === undefined) {
-      return 1;
-    }
-    if (rankB === undefined) {
-      return -1;
-    }
-    return rankA - rankB;
-  });
+  }
+  for (const [sigla, count] of named) {
+    groups.push({ sigla, text: `${count} ${sigla}` });
+  }
+
+  return groups
+    .sort((a, b) => compareParties(a.sigla, b.sigla))
+    .map((group) => group.text)
+    .join(" ");
 }

@@ -44,6 +44,15 @@ function toLisbonDateString(instant: Date): string {
  * show, rather than this inventing "Invalid Date" or a misleading epoch.
  */
 export function formatVoteDate(isoDate: string | null): string | null {
+  return formatCalendarDate(isoDate, { day: "numeric", month: "long", year: "numeric" });
+}
+
+/** The same date where space is short, such as a widget: `9 Dec`. */
+export function shortVoteDate(isoDate: string | null): string | null {
+  return formatCalendarDate(isoDate, { day: "numeric", month: "short" });
+}
+
+function formatCalendarDate(isoDate: string | null, format: Intl.DateTimeFormatOptions): string | null {
   if (!isoDate) {
     return null;
   }
@@ -53,12 +62,7 @@ export function formatVoteDate(isoDate: string | null): string | null {
   if (Number.isNaN(parsed.getTime())) {
     return null;
   }
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(parsed);
+  return new Intl.DateTimeFormat("en-GB", { ...format, timeZone: "UTC" }).format(parsed);
 }
 
 /**

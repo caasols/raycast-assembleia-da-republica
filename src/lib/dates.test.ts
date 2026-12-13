@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { displayDate, formatVoteDate, todayInLisbon, PARLIAMENT_TIME_ZONE } from "./dates";
+import { displayDate, formatVoteDate, shortVoteDate, todayInLisbon, PARLIAMENT_TIME_ZONE } from "./dates";
 
 describe("todayInLisbon", () => {
   it("formats as the AAAA-MM-DD the API expects", () => {
@@ -63,5 +63,15 @@ describe("displayDate", () => {
     // A view needs a string unconditionally; showing the raw date beats
     // "no votes on null".
     expect(displayDate("not-a-date")).toBe("not-a-date");
+  });
+});
+
+describe("shortVoteDate", () => {
+  it("drops the year", () => {
+    expect(shortVoteDate("2026-12-09")).toBe("9 Dec");
+  });
+
+  it.each([null, "", "not a date"])("returns null for %j rather than inventing a date", (value) => {
+    expect(shortVoteDate(value)).toBeNull();
   });
 });
