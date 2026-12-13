@@ -49,10 +49,10 @@ describe("rankingCoverage", () => {
     expect(text).toContain("openAR ranks 2,586 deputies in all");
   });
 
-  it("points at the command that can actually search every deputy", () => {
+  it("points at the command that searches the sitting deputies, promising no more", () => {
     // /deputados takes a real `q`; this endpoint does not. Saying so is the
     // difference between a dead end and a redirect.
-    expect(rankingCoverage([career()], null)).toContain("Use Browse Deputies to search every deputy by name.");
+    expect(rankingCoverage([career()], null)).toContain("Use Browse Deputies to search the sitting deputies by name.");
   });
 
   it("omits the population sentence when openAR sent no stats", () => {

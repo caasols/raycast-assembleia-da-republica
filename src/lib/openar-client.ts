@@ -315,7 +315,8 @@ export interface ListDeputadosParams {
   q?: string;
   /**
    * `ativo` selects the 230 sitting seats only together with the current
-   * `legislatura`. On its own it matches every seat ever held (2,306 rows).
+   * `legislatura`. On its own it matches every seat ever held (2,306 rows), so
+   * go through `listSittingDeputies`.
    */
   situacao?: string;
   sort?: "asc" | "desc";

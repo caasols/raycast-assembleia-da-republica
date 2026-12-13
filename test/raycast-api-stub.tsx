@@ -28,7 +28,8 @@ export const Icon = new Proxy({}, { get: (_t, name) => String(name) }) as Record
 export const Color = new Proxy({}, { get: (_t, name) => String(name) }) as Record<string, string>;
 
 /*
- * No command here shows toasts — these three exist because **@raycast/utils
+ * No command here shows toasts, only the widget's Refresh action does. These
+ * three exist mainly because **@raycast/utils
  * itself** calls them: usePromise's failure path reads environment.launchType,
  * compares it against LaunchType, and reports the error via
  * showToast(Toast.Style.Failure). Remove any of them and every rejected
@@ -402,6 +403,62 @@ export function Detail(props: {
     </div>
   );
 }
+
+/* ------------------------------------------------------------------- Widget */
+
+type WidgetText = string | { value: string; color?: unknown };
+
+const widgetText = (text?: WidgetText): string => (typeof text === "object" ? text.value : (text ?? ""));
+
+/**
+ * One row of a widget list. Raycast cuts long text in a widget, so the tooltips
+ * carry what the row cannot, and they are serialised for tests like the rest.
+ * An accessory's colour is the only thing that marks it as an abstention.
+ */
+function WidgetListItem(props: {
+  id?: string;
+  title: string;
+  icon?: { value: unknown; tooltip: string };
+  accessories?: { text?: WidgetText; icon?: unknown; tooltip?: string }[];
+  actions?: ReactNode;
+}) {
+  return (
+    <div
+      data-testid="widget-item"
+      data-id={props.id}
+      data-title={props.title}
+      data-icon={iconAttr(props.icon?.value)}
+      data-icon-tooltip={props.icon?.tooltip}
+      data-accessories={props.accessories?.map((a) => widgetText(a.text)).join(" | ")}
+      data-accessory-colors={props.accessories
+        ?.map((a) => (typeof a.text === "object" ? String(a.text.color) : ""))
+        .join(" | ")}
+      data-accessory-icons={props.accessories?.map((a) => iconAttr(a.icon) ?? "").join(" | ")}
+      data-accessory-tooltips={props.accessories?.map((a) => a.tooltip ?? "").join(" | ")}
+    >
+      {props.actions}
+    </div>
+  );
+}
+
+function WidgetList(props: { isLoading: boolean; layout?: string; actions?: ReactNode; children?: ReactNode }) {
+  return (
+    <div data-testid="widget" data-loading={String(props.isLoading)} data-layout={props.layout}>
+      <div data-testid="widget-actions">{props.actions}</div>
+      {props.children}
+    </div>
+  );
+}
+
+/** Always rendered: Raycast is given it unconditionally and shows it only when there are no items. */
+function WidgetEmptyState(props: { title: string; subtitle?: string }) {
+  return <div data-testid="widget-empty" data-title={props.title} data-subtitle={props.subtitle} />;
+}
+
+export const Widget = {
+  List: Object.assign(WidgetList, { Item: WidgetListItem, Layout: { Tiles: "tiles", Rows: "rows" } }),
+  EmptyState: WidgetEmptyState,
+};
 
 /* ------------------------------------------------------------------ Actions */
 

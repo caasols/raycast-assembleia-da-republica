@@ -52,6 +52,6 @@ export function rankingCoverage(careers: Carreira[], stats: Carreiras["stats"]):
   return (
     `Search covers the top ${careers.length} by legislatures served, down to ${cutoff}. ` +
     total +
-    "Use Browse Deputies to search every deputy by name."
+    "Use Browse Deputies to search the sitting deputies by name."
   );
 }

@@ -24,4 +24,7 @@ initiatives, petitions, deputies and committees, plus detail lookups for an
 initiative, a deputy and a deputy's activity. They share the same helpers the commands use, so
 a tool and a command cannot disagree about what "approved" means.
 
+**A Latest Vote widget**, showing the newest plenary vote and how each party
+voted at the top of Raycast.
+
 Preferences for page size and default legislature.

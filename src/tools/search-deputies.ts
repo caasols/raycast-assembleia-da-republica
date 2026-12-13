@@ -1,4 +1,5 @@
-import { currentLegislature, listDeputados, listLegislaturas } from "../lib/openar-client";
+import { listDeputados } from "../lib/openar-client";
+import { listSittingDeputies } from "../lib/sitting-deputies";
 
 type Input = {
   /** Part of the deputy's parliamentary name. */
@@ -14,25 +15,12 @@ type Input = {
 
 /** AI tool: find deputies. */
 export default async function tool(input: Input) {
+  const query = { q: input.name, grupo: input.party, sort: "asc", limit: 50 } as const;
   // Without a legislature the question is almost always about who is in
-  // parliament now. `situacao=ativo` alone does not answer that: it matches
-  // every seat ever held, so it must be paired with the current legislature,
-  // resolved from live data so it cannot go stale at the next election.
-  let legislatura = input.legislature;
-  if (!legislatura) {
-    legislatura = currentLegislature(await listLegislaturas())?.id;
-    if (!legislatura) {
-      throw new Error("openAR lists no legislature in progress, so the sitting deputies cannot be determined");
-    }
-  }
-  const page = await listDeputados({
-    q: input.name,
-    grupo: input.party,
-    legislatura,
-    situacao: input.legislature ? undefined : "ativo",
-    sort: "asc",
-    limit: 50,
-  });
+  // parliament now. With one, everyone who held a mandate in it is the answer.
+  const page = input.legislature
+    ? await listDeputados({ ...query, legislatura: input.legislature })
+    : await listSittingDeputies(query);
   return {
     total: page.total,
     deputies: page.data.map((deputy) => ({

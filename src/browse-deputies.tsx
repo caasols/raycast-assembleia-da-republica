@@ -1,46 +1,38 @@
 import { Action, ActionPanel, Icon, List } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
 import { useState } from "react";
-import { deputadoPhotoUrl, listDeputados } from "./lib/openar-client";
+import { deputadoPhotoUrl } from "./lib/openar-client";
+import { listSittingDeputies } from "./lib/sitting-deputies";
 import { RequestEmptyView } from "./components/request-empty-view";
 import { useParties } from "./components/use-parties";
-import { ALL_LEGISLATURES, useLegislatures } from "./components/use-legislatures";
 import { DeputyDetail } from "./components/deputy-detail";
 import { loadListPage } from "./lib/pagination";
 import { getPageSize } from "./lib/preferences";
 import { deputyDetailMarkdown, deputySubtitle } from "./lib/deputies";
 
 /**
- * `situacao=ativo` means the 230 sitting seats only alongside the current
- * legislature, which the default preference supplies. Under "All legislatures"
- * it matches every seat ever held.
+ * The 230 sitting members, and only them: this is the one list that ignores the
+ * Default Legislature preference, because "sitting" already names a legislature.
  */
-const SITTING = "ativo";
 export default function Command() {
   const pageSize = getPageSize();
-  // No dropdown here: Raycast allows one search-bar accessory and the party
-  // filter is the more useful one for these two commands, so the legislature
-  // comes from the Default Legislature preference alone.
-  const { initialId: legislatura } = useLegislatures();
   const [searchText, setSearchText] = useState("");
   const [party, setParty] = useState("");
 
   // pageSize is an argument rather than closed over, so a changed preference
   // takes effect without a relaunch.
   const { isLoading, data, error, revalidate, pagination } = useCachedPromise(
-    (query: string, sigla: string, legislaturaId: string, limit: number) => async (options: { page: number }) =>
+    (query: string, sigla: string, limit: number) => async (options: { page: number }) =>
       loadListPage(options.page, limit, (page, pageLimit) =>
-        listDeputados({
-          legislatura: legislaturaId === ALL_LEGISLATURES ? undefined : legislaturaId,
+        listSittingDeputies({
           q: query.trim() === "" ? undefined : query.trim(),
           grupo: sigla === "" ? undefined : sigla,
-          situacao: SITTING,
           sort: "asc",
           page,
           limit: pageLimit,
         }),
       ),
-    [searchText, party, legislatura, pageSize],
+    [searchText, party, pageSize],
   );
 
   const deputies = data ?? [];

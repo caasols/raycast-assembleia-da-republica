@@ -25,6 +25,8 @@ or other binary installed** — every endpoint is public.
   as one colour-coded row in a fixed left-to-right order, so a vote reads as a
   shape rather than as three lists. Parliament sits on roughly 54 days a year,
   so the list opens on the most recent sitting day rather than on today
+- Keep the latest vote, and how each party voted, at the top of Raycast with a
+  widget
 - Filter votes by how a specific party voted, so "everything Chega voted
   against" is one request
 - Search legislative initiatives by title and open the full text
@@ -54,6 +56,16 @@ Every list row pushes into a detail view — an initiative's full passage with
 its per-stage votes, a deputy's mandates and biography, a petition's committee
 trail — so no command is a dead end.
 
+## Widget
+
+`Latest Vote` sits at the top of Raycast and shows parliament's newest plenary
+vote: whether it passed, who was in favour, who was against, and who abstained.
+Add it from `Manage Widgets`. It is made for a third of the row.
+
+Raycast cuts long text, so hover over an icon for the full title or party list.
+Clicking the card opens `Browse Votes`. It updates every three hours, or straight
+away with the `Refresh` action.
+
 <!-- Per-command screenshots land here once metadata/ exists. -->
 
 ## AI tools
@@ -79,7 +91,7 @@ disagree about what a vote means.
 
 | Preference            | Default | What it does                                                                                                                                                                                            |
 | --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Default Legislature` | Current | Which legislature lists start on. "Current" follows the sitting legislature automatically, so it stays right after an election. Search Initiatives, Search Petitions and Browse Committees let you change it per search. |
+| `Default Legislature` | Current | Which legislature lists start on. "Current" follows the sitting legislature automatically, so it stays right after an election. Search Initiatives, Search Petitions and Browse Committees let you change it per search. Browse Deputies always shows the sitting members. |
 | `Results per Page`    | 50      | How many results each request fetches — 25, 50, 100 or 200. Lists load more as you scroll, so a smaller page shows the first results sooner and a larger one scrolls further before fetching again.        |
 
 ## Notes on the data

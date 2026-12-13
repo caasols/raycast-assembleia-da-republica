@@ -27,13 +27,13 @@ import {
   getPeticao,
   listCarreiras,
   listComissoes,
-  listDeputados,
   listIniciativas,
   listLegislaturas,
   listPeticoes,
   listVotacoes,
 } from "../src/lib/openar-client";
 import { activityCounts } from "../src/lib/activity";
+import { listSittingDeputies } from "../src/lib/sitting-deputies";
 import { errorMessage, OpenArError } from "../src/lib/errors";
 
 // Every request's status is logged by wrapping fetch, because the one thing
@@ -73,13 +73,12 @@ async function main() {
     console.log(`  ${meta.legislaturas.length} legislaturas, ${meta.grupos.length} grupos, ${meta.tipos.length} tipos`);
   });
 
-  const current = await step("/legislaturas — the one endpoint with no envelope", async () => {
+  await step("/legislaturas — the one endpoint with no envelope", async () => {
     const legislaturas = await listLegislaturas();
     // dataFim === null identifies the current legislature, rather than
     // hardcoding "XVII" and going stale at the next election.
     const found = currentLegislature(legislaturas);
     console.log(`  ${legislaturas.length} total, current = ${found?.id ?? "none found"}`);
-    return found;
   });
 
   await step("/votacoes — what the first command renders, plus page arithmetic", async () => {
@@ -145,20 +144,15 @@ async function main() {
   // run); only with the current legislature does it mean the sitting members.
   // The first run printed that 2,306 under "expect 230" and passed, so the
   // count is now asserted rather than printed.
-  let firstDeputado: { id: number } | undefined;
-  if (current) {
-    const deputados = await step("/deputados — the sitting members", async () => {
-      const result = await listDeputados({ legislatura: current.id, situacao: "ativo", limit: 3 });
-      console.log(`  ${result.total} sitting in ${current.id}, showing ${result.data.length}`);
-      if (result.total !== 230) {
-        throw new Error(`expected the 230 sitting seats, got ${result.total}`);
-      }
-      return result;
-    });
-    firstDeputado = deputados?.data[0];
-  } else {
-    skip("/deputados", "no current legislature — the /legislaturas step failed");
-  }
+  const deputados = await step("/deputados — the sitting members", async () => {
+    const result = await listSittingDeputies({ limit: 3 });
+    console.log(`  ${result.total} sitting, showing ${result.data.length}`);
+    if (result.total !== 230) {
+      throw new Error(`expected the 230 sitting seats, got ${result.total}`);
+    }
+    return result;
+  });
+  const firstDeputado = deputados?.data[0];
 
   if (firstDeputado) {
     await step(`/deputados/${firstDeputado.id} — one deputy's full record`, async () => {

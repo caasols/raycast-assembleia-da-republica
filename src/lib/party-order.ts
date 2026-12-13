@@ -60,6 +60,23 @@ export const PARTY_ORDER: readonly string[] = [
 
 const RANK = new Map(PARTY_ORDER.map((sigla, index) => [sigla, index]));
 
+function compareParties(a: string, b: string): number {
+  const rankA = RANK.get(a);
+  const rankB = RANK.get(b);
+  // Unplaced groups keep a stable, explainable order of their own rather than
+  // whatever order the API happened to return them in.
+  if (rankA === undefined && rankB === undefined) {
+    return a.localeCompare(b);
+  }
+  if (rankA === undefined) {
+    return 1;
+  }
+  if (rankB === undefined) {
+    return -1;
+  }
+  return rankA - rankB;
+}
+
 /**
  * Every party that took a position on this vote, ordered by `PARTY_ORDER`.
  *
@@ -81,20 +98,39 @@ export function partyVotes(vote: Votacao): PartyVote[] {
     }
   }
 
-  return votes.sort((a, b) => {
-    const rankA = RANK.get(a.sigla);
-    const rankB = RANK.get(b.sigla);
-    // Unplaced groups keep a stable, explainable order of their own rather than
-    // whatever order the API happened to return them in.
-    if (rankA === undefined && rankB === undefined) {
-      return a.sigla.localeCompare(b.sigla);
+  return votes.sort((a, b) => compareParties(a.sigla, b.sigla));
+}
+
+/**
+ * One side of a vote as a short label, such as `BE L 3 PS`.
+ *
+ * Most entries are a party. When deputies break from theirs, openAR lists them
+ * as a count (`3-PS`), by name (`Pedro Vaz (PS)`), or usually both at once. The
+ * two describe the same people, so each party gets one figure, the larger when
+ * they disagree. `CDS-PP` is why only a leading number is a count.
+ */
+export function sideLabel(entries: string[]): string {
+  const counts = new Map<string, number>();
+  const names = new Map<string, number>();
+
+  for (const entry of entries) {
+    const counted = /^(\d+)-(.+)$/.exec(entry);
+    const person = /\(([^)]+)\)$/.exec(entry);
+    if (counted) {
+      counts.set(counted[2], Math.max(counts.get(counted[2]) ?? 0, Number(counted[1])));
+    } else if (person) {
+      names.set(person[1], (names.get(person[1]) ?? 0) + 1);
+    } else {
+      // The whole party, which no number of its deputies can exceed.
+      counts.set(entry, Infinity);
     }
-    if (rankA === undefined) {
-      return 1;
-    }
-    if (rankB === undefined) {
-      return -1;
-    }
-    return rankA - rankB;
-  });
+  }
+
+  return [...new Set([...counts.keys(), ...names.keys()])]
+    .sort(compareParties)
+    .map((sigla) => {
+      const deputies = Math.max(counts.get(sigla) ?? 0, names.get(sigla) ?? 0);
+      return deputies === Infinity ? sigla : `${deputies} ${sigla}`;
+    })
+    .join(" ");
 }

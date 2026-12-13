@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { PARTY_ORDER, partyVotes } from "./party-order";
+import { PARTY_ORDER, partyVotes, sideLabel } from "./party-order";
 import { vote as fixtureVote } from "../../test/fixtures";
 
 const vote = fixtureVote;
@@ -79,5 +79,41 @@ describe("partyVotes", () => {
 
   it("keeps CH at the right-hand end, where openAR puts it", () => {
     expect(PARTY_ORDER[PARTY_ORDER.length - 1]).toBe("CH");
+  });
+});
+
+describe("sideLabel", () => {
+  it("lists parties left to right", () => {
+    expect(sideLabel(["PSD", "CDS-PP", "BE", "IL"])).toBe("BE IL PSD CDS-PP");
+  });
+
+  it("reads a counted entry as a number of deputies", () => {
+    expect(sideLabel(["PAN", "3-PS"])).toBe("PAN 3 PS");
+  });
+
+  it("counts named deputies per party", () => {
+    expect(sideLabel(["Pedro Vaz (PS)", "Sofia Pereira (PS)", "L"])).toBe("L 2 PS");
+  });
+
+  it("counts deputies once when openAR lists them both as a number and by name", () => {
+    expect(sideLabel(["PSD", "1-IL", "CDS-PP", "Rui Rocha (IL)"])).toBe("1 IL PSD CDS-PP");
+  });
+
+  it("takes the larger figure when the number and the names disagree", () => {
+    expect(sideLabel(["2-PS", "A (PS)", "B (PS)", "C (PS)"])).toBe("3 PS");
+    expect(sideLabel(["A (PS)", "2-PS"])).toBe("2 PS");
+  });
+
+  it("shows a party once, whole, when its own deputies are listed beside it", () => {
+    expect(sideLabel(["1-PS", "PS", "Pedro Vaz (PS)"])).toBe("PS");
+    expect(sideLabel(["PS", "1-PS"])).toBe("PS");
+  });
+
+  it("keeps groups it has no position for, after the known ones and alphabetically", () => {
+    expect(sideLabel(["UEDS", "Ninsc", "CH"])).toBe("CH Ninsc UEDS");
+  });
+
+  it("is empty for an empty side", () => {
+    expect(sideLabel([])).toBe("");
   });
 });

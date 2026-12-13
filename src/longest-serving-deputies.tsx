@@ -71,12 +71,12 @@ export default function Command() {
               />
               <Action.CopyToClipboard title="Copy Name" content={career.nomeParlamentar} />
               {/* This list can only ever hold 200 of 2,586 deputies, and cannot
-                  search past them. /deputados takes a real `q` and searches all
-                  of them server-side, so the way out is one action rather than a
-                  dead end (D122). On every row, not just an empty state, because
-                  a wrapper EmptyView's visibility is not something we control. */}
+                  search past them. Browse Deputies searches server-side, but only
+                  the sitting members, so the title says that and no more. On every
+                  row, not just an empty state, because a wrapper EmptyView's
+                  visibility is not something we control. */}
               <Action
-                title="Search All Deputies"
+                title="Search Sitting Deputies"
                 icon={Icon.MagnifyingGlass}
                 onAction={() => launchCommand({ name: "browse-deputies", type: LaunchType.UserInitiated })}
               />
