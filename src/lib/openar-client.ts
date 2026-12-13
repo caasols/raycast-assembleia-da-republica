@@ -6,7 +6,7 @@
  * worth getting right — clamping, the 429 contract, validating that a response
  * is shaped as promised — are not what a generator produces.
  */
-import { OpenArError, parseRetryAfterSeconds } from "./errors";
+import { OpenArError, parseRetryAfterSeconds, UnreachableError } from "./errors";
 import { buildQueryString, clampLimit, clampPage, isQueryStringWithinLimit, truncateQ } from "./query";
 import { cachedBody, knownEtag, remember } from "./etag-cache";
 import type {
@@ -85,6 +85,10 @@ export async function request(
   const response = await fetch(url, {
     headers: etag ? { ...REQUEST_HEADERS, "If-None-Match": etag } : REQUEST_HEADERS,
     signal: signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  }).catch((error: unknown) => {
+    // fetch reports every connection failure as a TypeError saying only "fetch
+    // failed". Cancellations and timeouts are DOMExceptions and pass through.
+    throw error instanceof TypeError ? new UnreachableError(error) : error;
   });
 
   // 304 carries no body: the one we already hold is still current. Reading

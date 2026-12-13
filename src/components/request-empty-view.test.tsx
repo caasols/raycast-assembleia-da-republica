@@ -5,7 +5,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { List, Icon } from "@raycast/api";
 import { RequestEmptyView } from "./request-empty-view";
-import { OpenArError } from "../lib/errors";
+import { OpenArError, UnreachableError } from "../lib/errors";
 
 afterEach(cleanup);
 
@@ -33,6 +33,14 @@ describe("RequestEmptyView", () => {
     // The red warning is what tells a scanning eye this is a failure, not a
     // quiet day — the copy alone does not carry that at a glance.
     expect(view).toHaveAttribute("data-icon", "Warning Red");
+  });
+
+  it("says what to check when offline, without repeating the title", () => {
+    const view = renderIn(
+      <RequestEmptyView error={new UnreachableError(new TypeError("fetch failed"))} title="x" description="y" />,
+    );
+    expect(view).toHaveAttribute("data-title", "Could not reach openAR");
+    expect(view).toHaveAttribute("data-description", "Check your internet connection.");
   });
 
   it("passes on the wait openAR asked for", () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { errorMessage, OpenArError, parseRetryAfterSeconds } from "./errors";
+import { errorMessage, OpenArError, parseRetryAfterSeconds, unreachableHint, UnreachableError } from "./errors";
 
 describe("errorMessage", () => {
   it("returns an Error's message, without the class name or stack", () => {
@@ -22,6 +22,18 @@ describe("errorMessage", () => {
 
   it("uses a thrown object's own toString when it has one", () => {
     expect(errorMessage({ toString: () => "custom reason" })).toBe("custom reason");
+  });
+});
+
+describe("unreachableHint", () => {
+  it("does not repeat a title that already says openAR could not be reached", () => {
+    expect(unreachableHint(new UnreachableError(new TypeError("fetch failed")))).toBe(
+      "Check your internet connection.",
+    );
+  });
+
+  it("gives any other error's own message", () => {
+    expect(unreachableHint(new OpenArError("Internal Server Error", 500))).toBe("Internal Server Error");
   });
 });
 

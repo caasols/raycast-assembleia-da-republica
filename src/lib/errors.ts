@@ -33,6 +33,21 @@ export class OpenArError extends Error {
   }
 }
 
+const CHECK_CONNECTION = "Check your internet connection.";
+
+/** The request got no answer at all: offline, DNS or TLS. The original error is the `cause`. */
+export class UnreachableError extends Error {
+  constructor(cause: unknown) {
+    super(`Could not reach openAR. ${CHECK_CONNECTION}`, { cause });
+    this.name = "UnreachableError";
+  }
+}
+
+/** The text to put under a title that already says "Could not reach openAR". */
+export function unreachableHint(e: unknown): string {
+  return e instanceof UnreachableError ? CHECK_CONNECTION : errorMessage(e);
+}
+
 /**
  * A rejection is not guaranteed to be an Error: `fetch`, the openAR client and
  * third-party code can all reject with a plain string or an object, and those

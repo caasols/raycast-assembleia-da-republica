@@ -21,7 +21,7 @@ import {
   parliamentaryGroups,
   request,
 } from "./openar-client";
-import { OpenArError } from "./errors";
+import { OpenArError, UnreachableError } from "./errors";
 import { __clearEtagCache } from "./etag-cache";
 import { vote } from "../../test/fixtures";
 
@@ -90,6 +90,27 @@ describe("request", () => {
     const controller = new AbortController();
     await request("/meta", {}, controller.signal);
     expect(fetchMock.mock.calls[0][1].signal).toBe(controller.signal);
+  });
+
+  it('says openAR could not be reached when the connection fails, not "fetch failed"', async () => {
+    // What Node's fetch really rejects with when the Mac is offline.
+    const offline = new TypeError("fetch failed", { cause: new Error("getaddrinfo ENOTFOUND api.openar.pt") });
+    fetchMock.mockRejectedValue(offline);
+    const error = await request("/meta").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnreachableError);
+    expect(error).toMatchObject({
+      message: "Could not reach openAR. Check your internet connection.",
+      // Kept for anyone debugging: the DNS or TLS reason lives in there.
+      cause: offline,
+    });
+  });
+
+  it.each(["AbortError", "TimeoutError"])("lets a %s through untouched", async (name) => {
+    // A cancelled search is not a connection problem, and the hooks recognise
+    // it by name in order to ignore it.
+    const stopped = new DOMException("stopped", name);
+    fetchMock.mockRejectedValue(stopped);
+    await expect(request("/meta")).rejects.toBe(stopped);
   });
 
   it("applies a timeout when the caller gives no signal", async () => {
