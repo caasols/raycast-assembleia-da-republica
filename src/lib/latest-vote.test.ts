@@ -71,9 +71,22 @@ describe("loadLatestVote", () => {
     await expect(loadLatestVote()).rejects.toThrow("openAR unreachable");
   });
 
-  it("fetches again when the saved value cannot be read", async () => {
-    latestVoteCache.set("latest-vote", "{");
-    expect(await loadLatestVote()).toEqual(OLDER);
+  it.each([
+    ["cut short", "{"],
+    ["not an object", "null"],
+    ["without a vote", JSON.stringify({ savedAt: NOW.getTime() })],
+    ["without a time", JSON.stringify({ vote: OLDER })],
+    ["without the party lists", JSON.stringify({ savedAt: NOW.getTime(), vote: { id: "x" } })],
+  ])("fetches again when the saved value is %s, rather than crashing the card", async (_, saved) => {
+    mocks.listVotacoes.mockReset().mockResolvedValue(page([NEWER]));
+    latestVoteCache.set("latest-vote", saved);
+    expect(await loadLatestVote()).toEqual(NEWER);
+  });
+
+  it("does not fall back to a saved value it cannot use", async () => {
+    latestVoteCache.set("latest-vote", JSON.stringify({ savedAt: NOW.getTime() }));
+    mocks.listVotacoes.mockReset().mockRejectedValue(new Error("openAR unreachable"));
+    await expect(loadLatestVote()).rejects.toThrow("openAR unreachable");
   });
 
   it("fetches again when the saved time is in the future, instead of trusting it for days", async () => {

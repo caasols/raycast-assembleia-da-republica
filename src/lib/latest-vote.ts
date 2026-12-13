@@ -23,15 +23,17 @@ interface SavedVote {
   vote: VotacaoListItem;
 }
 
+/**
+ * The saved vote, or undefined when there is none we can use. It outlives
+ * updates to this extension, so its shape is checked: a vote without its party
+ * lists would crash the card, and a crashed card cannot even be refreshed.
+ */
 function readSaved(): SavedVote | undefined {
-  const saved = latestVoteCache.get(KEY);
-  if (!saved) {
-    return undefined;
-  }
   try {
-    return JSON.parse(saved) as SavedVote;
+    const saved = JSON.parse(latestVoteCache.get(KEY) ?? "null") as SavedVote;
+    const { aFavor, contra, abstencao } = saved.vote;
+    return typeof saved.savedAt === "number" && [aFavor, contra, abstencao].every(Array.isArray) ? saved : undefined;
   } catch {
-    // Unreadable is the same as absent: the next fetch replaces it.
     return undefined;
   }
 }

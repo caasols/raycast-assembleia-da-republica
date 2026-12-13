@@ -105,30 +105,32 @@ export function partyVotes(vote: Votacao): PartyVote[] {
  * One side of a vote as a short label, such as `BE L 3 PS`.
  *
  * Most entries are a party. When deputies break from theirs, openAR lists them
- * either as a count (`3-PS`) or by name (`Pedro Vaz (PS)`), and both read here
- * as a number of deputies. `CDS-PP` is why only a leading number is a count.
+ * as a count (`3-PS`), by name (`Pedro Vaz (PS)`), or usually both at once. The
+ * two describe the same people, so each party gets one figure, the larger when
+ * they disagree. `CDS-PP` is why only a leading number is a count.
  */
 export function sideLabel(entries: string[]): string {
-  const groups: { sigla: string; text: string }[] = [];
-  const named = new Map<string, number>();
+  const counts = new Map<string, number>();
+  const names = new Map<string, number>();
 
   for (const entry of entries) {
     const counted = /^(\d+)-(.+)$/.exec(entry);
     const person = /\(([^)]+)\)$/.exec(entry);
     if (counted) {
-      groups.push({ sigla: counted[2], text: `${counted[1]} ${counted[2]}` });
+      counts.set(counted[2], Math.max(counts.get(counted[2]) ?? 0, Number(counted[1])));
     } else if (person) {
-      named.set(person[1], (named.get(person[1]) ?? 0) + 1);
+      names.set(person[1], (names.get(person[1]) ?? 0) + 1);
     } else {
-      groups.push({ sigla: entry, text: entry });
+      // The whole party, which no number of its deputies can exceed.
+      counts.set(entry, Infinity);
     }
   }
-  for (const [sigla, count] of named) {
-    groups.push({ sigla, text: `${count} ${sigla}` });
-  }
 
-  return groups
-    .sort((a, b) => compareParties(a.sigla, b.sigla))
-    .map((group) => group.text)
+  return [...new Set([...counts.keys(), ...names.keys()])]
+    .sort(compareParties)
+    .map((sigla) => {
+      const deputies = Math.max(counts.get(sigla) ?? 0, names.get(sigla) ?? 0);
+      return deputies === Infinity ? sigla : `${deputies} ${sigla}`;
+    })
     .join(" ");
 }
